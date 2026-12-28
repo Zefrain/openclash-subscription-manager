@@ -1,0 +1,8 @@
+/inputs/*
+!/inputs/.gitkeep
+/generated/
+/config.local.yaml
+*.bak
+*.before
+*.log
+__pycache__/

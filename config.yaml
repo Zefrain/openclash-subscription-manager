@@ -1,0 +1,49 @@
+sources:
+  - directory: ./inputs
+    pool: default
+  - name: GitHub-Looomix-Fast
+    url: https://raw.githubusercontent.com/looomix/Node-Configs/refs/heads/main/configs/clash/fast.yaml
+    pool: default
+  - name: GitHub-Snakem
+    url: https://raw.githubusercontent.com/snakem982/proxypool/main/source/clash-meta-2.yaml
+    pool: default
+  - name: GitHub-Kooker
+    url: https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/all.yaml
+    pool: default
+  - name: GitHub-V2rayShare
+    url: https://raw.githubusercontent.com/firefoxmmx2/v2rayshare_subcription/main/subscription/clash_sub.yaml
+    pool: default
+
+output_file: ./generated/clash.yaml
+scan_seconds: 5
+url_refresh_seconds: 3600
+download:
+  timeout_seconds: 15
+  max_bytes: 8388608
+  user_agent: Clash.Meta
+
+mihomo:
+  mode: rule
+  allow-lan: false
+  mixed-port: 7893
+
+groups:
+  局域网:
+    type: select
+    choices: [DIRECT]
+    cidrs: [192.168.168.0/24]
+  OpenAI:
+    type: select
+    choices: [节点选择]
+    domains: [chatgpt.com, openai.com, oaistatic.com, oaiusercontent.com]
+  YouTube:
+    type: select
+    choices: [节点选择]
+    domains: [youtube.com, youtu.be, googlevideo.com, ytimg.com]
+    exact_domains: [youtubei.googleapis.com]
+  节点选择:
+    type: select
+    choices: [DIRECT]
+    pools: [default]
+
+default_target: 节点选择

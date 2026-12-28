@@ -1,0 +1,47 @@
+# OpenClash Subscription Manager
+
+用一份 YAML 把 Clash 目录和 URL 订阅合并成 Mihomo 配置，为 OpenAI、YouTube 等业务生成独立分组和按域名、IP 的分流规则。
+
+Merge Clash YAML directories and URL subscriptions, deduplicate nodes, and generate service-specific routing for OpenClash and Mihomo.
+
+## 快速开始
+
+需要 Ruby（带 YAML）、Python 3 和 curl。示例已填入四个公开 GitHub 订阅。第一次可以直接生成，再用 Mihomo 检查。
+
+```sh
+ruby build.rb config.yaml
+mihomo -t -f generated/clash.yaml
+```
+
+需要持续维护时，运行 `ruby build.rb config.yaml --watch`。把新的 Clash YAML 放到 `inputs/` 或其子目录，监控会自动发现。独立生成模式输出文件，是否导入到客户端由使用者决定。
+
+## 一个配置文件
+
+`config.yaml` 集中定义来源目录、订阅 URL、输出路径、分组、规则顺序和验证选项。在 `sources` 下添加订阅时使用 `url`，给每个来源设置独立名称即可。
+
+```yaml
+sources:
+  - directory: ./inputs
+    pool: default
+  - name: GitHub-Looomix-Fast
+    url: https://raw.githubusercontent.com/looomix/Node-Configs/refs/heads/main/configs/clash/fast.yaml
+    pool: default
+```
+
+目录来源默认递归发现 `.yaml` 和 `.yml`。也可在来源中设置相对目录的 `pattern`，例如 `**/GPT-*.{yaml,yml}`。监控中新增、修改或移走源文件后会重新生成。URL 来源按 `url_refresh_seconds` 刷新。节点从各来源的 `proxies` 读取，按连接字段去重，同名异线分别命名。一条线路即使同时属于多个池，出站定义也只写一份。
+
+`groups` 的顺序决定规则优先级。`domains` 为域名后缀，`exact_domains` 为完整域名，`ips` 和 `cidrs` 支持 IPv4、IPv6。已有 GeoSite 数据的环境可用 `geosites`。用 `choices` 连接已有组或 DIRECT，用 `pools` 按来源池动态填充成员。健康检查参数放在组的 `health_check` 中。末尾用 `default_target` 吃掉未命中流量。
+
+输出目录须在输入目录之外。生成结果通过原子替换写入。URL 失败、来源更新中或配置校验失败时，保留上一次完整结果。可在同一配置文件下启用内核校验。
+
+```yaml
+validation:
+  mihomo: /etc/openclash/clash
+  data_directory: /etc/openclash
+```
+
+配置、订阅地址和生成文件可能包含访问凭据，应置于仅管理员可读的目录。仓库示例使用 [Node-Configs](https://github.com/looomix/Node-Configs)、[proxypool](https://github.com/snakem982/proxypool)、[FreeSubsCheck](https://github.com/kooker/FreeSubsCheck) 和 [v2rayshare_subcription](https://github.com/firefoxmmx2/v2rayshare_subcription) 的公开订阅。公开节点的实时可用性会变化。
+
+## OpenWrt 现网接入
+
+已有 `gpt-pool` 节点管理器的设备可使用 [OpenWrt 适配说明](openwrt/README.md)。适配模式复用现有地区筛选、检测账本、七天清退和应急补池，并先验证原规则，再热加载分组配置。独立生成模式无需安装这套节点管理器。
