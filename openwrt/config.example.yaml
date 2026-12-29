@@ -1,5 +1,5 @@
 sources:
-  - directory: ../inputs
+  - directory: /etc/openclash/inputs
   - name: GitHub-Looomix-Fast
     url: https://raw.githubusercontent.com/looomix/Node-Configs/refs/heads/main/configs/clash/fast.yaml
   - name: GitHub-Snakem
@@ -48,4 +48,6 @@ groups:
 routing:
   - {group: OpenAI}
   - {group: YouTube}
+  - GEOSITE,cn,DIRECT
+  - GEOIP,CN,DIRECT
   - MATCH,🚀 节点选择

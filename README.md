@@ -4,6 +4,18 @@
 
 Merge Clash YAML directories and URL subscriptions, deduplicate nodes, and generate service-specific routing for OpenClash and Mihomo.
 
+## 全新 OpenWrt 一键安装
+
+在已联网、剩余可写空间建议至少 150 MiB 的 x86_64 或 ARM64 OpenWrt 上，以 root 运行这条命令。
+
+```sh
+wget -O /tmp/openclash-manager-install.sh https://raw.githubusercontent.com/Zefrain/openclash-subscription-manager/main/openwrt/install.sh && sh /tmp/openclash-manager-install.sh
+```
+
+命令安装 OpenClash、Mihomo 和运行依赖，使用四个公开订阅生成并应用配置，同时启用订阅监控、小时检测和应急补池。安装完成后，在 LuCI 的 OpenClash 页面查看 `GPT-Merged.yaml`。自动池只接纳通过对应业务检测的节点。等待检测时，可在「节点选择」里手动试用候选节点。
+
+自带订阅的部署方式以及已有设备的迁移步骤见 [OpenWrt 管理说明](openwrt/README.md)。
+
 ## 每日更新订阅
 
 在 OpenClash 的「配置订阅」或 FlClash 的远程配置中导入以下链接，即可获取本项目的合并配置。

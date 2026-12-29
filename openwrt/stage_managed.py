@@ -35,10 +35,14 @@ def prepare(staging, config, assets):
         service.chmod(0o755)
 
     core = assets / "clash"
+    if not core.is_file():
+        core = assets / "core/clash_meta"
     if not core.is_file() or not os.access(core, os.X_OK) or not (assets / "GeoIP.dat").is_file():
         raise RuntimeError("the OpenClash core and GeoIP.dat are required")
-    linked = []
-    for name in ("clash", "GeoIP.dat", "GeoSite.dat", "Country.mmdb", "geoip.metadb"):
+    link = staging / "clash"
+    link.symlink_to(core)
+    linked = [link]
+    for name in ("GeoIP.dat", "GeoSite.dat", "Country.mmdb", "geoip.metadb"):
         if (assets / name).is_file():
             path = staging / name
             path.symlink_to(assets / name)

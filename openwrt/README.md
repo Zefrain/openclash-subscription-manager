@@ -1,14 +1,29 @@
 # OpenWrt 管理模式
 
-本目录提供完整的候选节点管理、小时检测、七天清退、应急补池和热发布程序。运行环境需要已安装的 OpenClash、Mihomo、`GeoIP.dat`、Ruby（带 YAML）、Python 3 和 curl。节点凭据、运行配置和检测账本都存放在设备上。
+本目录提供候选节点管理、小时检测、七天清退、应急补池和热发布程序。节点凭据、运行配置和检测账本都存放在设备上。
 
-## 新部署
+## 一键安装
 
-复制 [配置示例](config.example.yaml) 成管理员可读的 `config.local.yaml`。在同一文件中维护目录、URL、业务分组、规则顺序和检测参数。目录下新增标准 Clash YAML 时无需逐个登记。已有规则可放入 `routing`，业务规则的位置由该列表中的分组项决定。
+在已经联网的 x86_64 或 ARM64 OpenWrt 上，以 root 执行。
+
+```sh
+wget -O /tmp/openclash-manager-install.sh https://raw.githubusercontent.com/Zefrain/openclash-subscription-manager/main/openwrt/install.sh && sh /tmp/openclash-manager-install.sh
+```
+
+设备需要能访问 OpenWrt 软件源、GitHub 和所选订阅的 URL。建议预留至少 150 MiB 可写空间。安装器使用设备的软件包管理器安装依赖与 OpenClash，下载 Mihomo 与地区数据。原版 `dnsmasq` 会按 OpenClash 的依赖换成 `dnsmasq-full`，保留原 DHCP 配置。它先生成并校验两个配置，再选择 `GPT-Merged.yaml`、启动 OpenClash、注册定时任务并启用监控服务。已有运行中的 OpenClash 或管理池时，请走下方迁移流程。
+
+有自定义来源时，先将 [配置示例](config.example.yaml) 保存成管理员可读的 `/root/config.yaml`，在同一文件中维护目录、URL、业务分组、规则顺序和检测参数，再执行 `sh /tmp/openclash-manager-install.sh /root/config.yaml`。目录使用绝对路径时，除安装器创建的 `/etc/openclash/inputs` 外，应事先建立。目录下新增标准 Clash YAML 时无需逐个登记。
+
+安装后修改 `/etc/openclash/gpt-pool/profile-builder/config.yaml`，可将其他订阅或业务域名加入监控。三个自动池由各自的检测填充，手动选择组可以访问候选总池。启动验证失败时恢复原配置和任务表，已安装的软件包可供再次尝试。
+
+## 手动暂存和部署
+
+在已有 OpenClash、Mihomo、地区数据、Ruby（带 YAML）、Python 3 和 curl 的设备上，可以先暂存校验。已有规则可放入 `routing`，业务规则的位置由列表中的分组项决定。
 
 ```sh
 cp openwrt/config.example.yaml openwrt/config.local.yaml
 chmod 600 openwrt/config.local.yaml
+mkdir -p /etc/openclash/inputs
 python3 openwrt/stage_managed.py openwrt/config.local.yaml /tmp/openclash-managed
 ```
 
