@@ -74,6 +74,8 @@ validation:
 
 [OpenWrt 管理模式](openwrt/README.md)包含完整的 [运行程序](openwrt/runtime)、[配置示例](openwrt/config.example.yaml)和[暂存工具](openwrt/stage_managed.py)。已安装 OpenClash 的设备可直接生成待安装目录。已有 `gpt-pool` 的设备可保留原规则、历史检测和当前热备。
 
+部署后使用[定时任务快速命令](openwrt/README.md#定时任务快速命令)安装小时检测、每分钟采样和业务监控服务。
+
 - URL 订阅继续由 OpenClash 下载，项目同时扫描配置指定的本地目录。新节点通过地区与连接参数筛选后进入候选总池。
 - 小时检测记录成功、明确失败和未知。至少七天、至少 168 次明确失败且从未成功，才触发清退。
 - GPT、YouTube 和 Google 各自检测与入池，优先保留健康出口，低水位分级补池。全部失效时，第一条通过业务验证的线路可以率先接管。

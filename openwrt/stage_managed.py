@@ -82,11 +82,8 @@ def prepare(staging, config, assets):
                                 capture_output=True, env=env, timeout=65)
         if result.returncode:
             raise RuntimeError("Mihomo rejected " + profile.name)
-    minute = execute("ruby", "-r", str(project / "live_config.rb"), "-e",
-                     "puts LiveConfig.new(ARGV[0]).detection.fetch('hourly_minute')", str(private)).strip()
     (staging / "crontab.managed").write_text(
-        f"{minute} * * * * /bin/nice -n 10 /usr/bin/python3 -B /etc/openclash/gpt-pool/probe.py >/dev/null 2>&1\n"
-        "* * * * * /bin/nice -n 10 /usr/bin/python3 -B /etc/openclash/gpt-pool/services.py sample >/dev/null 2>&1\n"
+        execute("python3", "-B", str(pool / "schedule.py"), "--print")
     )
     shutil.copyfile(PACKAGE / "layout-hook.sh", staging / "layout-hook.sh")
     # Installed OpenClash retains ownership of its existing core and datasets.

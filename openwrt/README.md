@@ -21,10 +21,33 @@ python3 openwrt/stage_managed.py openwrt/config.local.yaml /tmp/openclash-manage
 | `proxy_provider/` | 按文件安装至 `/etc/openclash/proxy_provider/` |
 | `init.d/` | 安装到 `/etc/init.d/`，权限 0755 |
 | `layout-hook.sh` | 合入 OpenClash 自定义覆写脚本的最后一个 `exit` 之前 |
-| `crontab.managed` | 将两条任务添加到 root 现有 crontab |
+| `crontab.managed` | 暂存时生成的两条任务预览 |
 | `GPT-Merged.yaml` | 运行配置的校验产物 |
 
-安装前确认目标路径和提供者名称空闲。安装后在 OpenClash 应用 `config/GPT-Merged.yaml`，再启用并启动 `gpt-profile-builder`、`gpt-media-refill` 和 `gpt-google-refill` 三个服务。自动池由检测逐步填充。当前候选总池仍可从手选组访问。
+安装前确认目标路径和提供者名称空闲。安装后在 OpenClash 应用 `config/GPT-Merged.yaml`，再执行下方快速命令。自动池由检测逐步填充。当前候选总池仍可从手选组访问。
+
+## 定时任务快速命令
+
+用 root 执行这段命令。安装器读取生效的 `profile-builder/config.yaml`，只同步项目的小时检测和每分钟采样任务，保留其他 root 任务。修改 `hourly_minute` 后重新执行第一条即可。
+
+```sh
+python3 -B /etc/openclash/gpt-pool/schedule.py
+for service in gpt-profile-builder gpt-media-refill gpt-google-refill; do
+  "/etc/init.d/$service" enable
+  "/etc/init.d/$service" start
+done
+```
+
+仅预览计划、检查实际任务，或手动运行一次 ChatGPT 检测。
+
+```sh
+python3 -B /etc/openclash/gpt-pool/schedule.py --print
+crontab -l | grep -F /etc/openclash/gpt-pool/
+/etc/init.d/cron status
+/bin/nice -n 10 /usr/bin/python3 -B /etc/openclash/gpt-pool/probe.py
+```
+
+小时检测可能持续较久，`logread -e gpt-week` 可以查看进度。已有一轮检测在执行时，由原探测锁防止重复启动。
 
 ## 已有 gpt-pool 的设备
 
