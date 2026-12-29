@@ -1,7 +1,10 @@
 /inputs/*
 !/inputs/.gitkeep
 /generated/
-/config.local.yaml
+config.local.yaml
+observations.yaml
+hot.json
+status.json
 *.bak
 *.before
 *.log

@@ -1,0 +1,51 @@
+sources:
+  - directory: ../inputs
+  - name: GitHub-Looomix-Fast
+    url: https://raw.githubusercontent.com/looomix/Node-Configs/refs/heads/main/configs/clash/fast.yaml
+  - name: GitHub-Snakem
+    url: https://raw.githubusercontent.com/snakem982/proxypool/main/source/clash-meta-2.yaml
+  - name: GitHub-Kooker
+    url: https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/all.yaml
+  - name: GitHub-V2rayShare
+    url: https://raw.githubusercontent.com/firefoxmmx2/v2rayshare_subcription/main/subscription/clash_sub.yaml
+
+output_file: ./generated/managed-preview.yaml
+scan_seconds: 5
+url_refresh_seconds: 3600
+
+detection:
+  batch_size: 96
+  workers: 12
+  hours_before_retirement: 168
+  definite_failures: 168
+  hot_pool_size: 10
+  hourly_minute: 57
+
+mihomo:
+  allow-lan: false
+  mixed-port: 7893
+  external-controller: 127.0.0.1:9090
+  profile:
+    store-selected: true
+
+groups:
+  OpenAI:
+    choices: [GPT-Hot Auto]
+    match:
+      - {type: DOMAIN-SUFFIX, value: chatgpt.com}
+      - {type: DOMAIN-SUFFIX, value: openai.com}
+      - {type: DOMAIN-SUFFIX, value: oaistatic.com}
+      - {type: DOMAIN-SUFFIX, value: oaiusercontent.com}
+  YouTube:
+    choices: [Video-Hot Auto, 🚀 节点选择]
+    match:
+      - {type: DOMAIN-SUFFIX, value: youtube.com}
+      - {type: DOMAIN-SUFFIX, value: googlevideo.com}
+      - {type: DOMAIN-SUFFIX, value: ytimg.com}
+      - {type: DOMAIN-SUFFIX, value: youtu.be}
+      - {type: DOMAIN, value: youtubei.googleapis.com}
+
+routing:
+  - {group: OpenAI}
+  - {group: YouTube}
+  - MATCH,🚀 节点选择

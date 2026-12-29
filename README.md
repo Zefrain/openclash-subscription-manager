@@ -14,6 +14,8 @@ https://zefrain.github.io/openclash-subscription-manager/clash.yaml
 
 [发布工作流](.github/workflows/publish-subscription.yml)每天北京时间 06:17 触发，也可在 GitHub Actions 手动运行。它用仓库中的 `config.yaml` 生成配置，通过 Mihomo 校验后发布。上游下载或校验失败时，订阅地址继续提供上一份成功发布的配置。导入后可在「节点选择」中选择出口，节点连通性以客户端实测为准。
 
+公开订阅发布合并后的总池。按小时检测、七天清退和热备筛选运行在 OpenWrt 管理模式。
+
 ## 快速开始
 
 需要 Ruby（带 YAML）、Python 3 和 curl。示例已填入九个公开 Clash 订阅。第一次可以直接生成，再用 Mihomo 检查。
@@ -70,4 +72,9 @@ validation:
 
 ## OpenWrt 现网接入
 
-已有 `gpt-pool` 节点管理器的设备可使用 [OpenWrt 适配说明](openwrt/README.md)。适配模式复用现有地区筛选、检测账本、七天清退和应急补池，并先验证原规则，再热加载分组配置。独立生成模式无需安装这套节点管理器。
+[OpenWrt 管理模式](openwrt/README.md)包含完整的 [运行程序](openwrt/runtime)、[配置示例](openwrt/config.example.yaml)和[暂存工具](openwrt/stage_managed.py)。已安装 OpenClash 的设备可直接生成待安装目录。已有 `gpt-pool` 的设备可保留原规则、历史检测和当前热备。
+
+- URL 订阅继续由 OpenClash 下载，项目同时扫描配置指定的本地目录。新节点通过地区与连接参数筛选后进入候选总池。
+- 小时检测记录成功、明确失败和未知。至少七天、至少 168 次明确失败且从未成功，才触发清退。
+- GPT、YouTube 和 Google 各自检测与入池，优先保留健康出口，低水位分级补池。全部失效时，第一条通过业务验证的线路可以率先接管。
+- 发布前校验配置。提供者刷新失败时恢复上一份内容。新装时三个自动组从空池启动，手动组仍可用。

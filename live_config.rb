@@ -16,7 +16,7 @@ class LiveConfig
       next unless source.key?('url')
       name = source.fetch('name')
       raise 'invalid subscription name' unless name.is_a?(String) &&
-        name.match?(/\A[A-Za-z0-9._@-]+\z/) && !name.match?(/glados|\Agpt-merged\z/i)
+        name.match?(/\A[A-Za-z0-9._@-]+\z/) && !name.match?(/\Agpt-merged\z/i)
       url = source.fetch('url')
       raise 'invalid subscription URL' unless url.is_a?(String) && url.match?(%r{\Ahttps?://[^\s]+\z})
       raise "duplicate subscription #{name}" if names.key?(name)
@@ -31,6 +31,24 @@ class LiveConfig
 
   def scan_seconds
     @config.fetch('scan_seconds', 5)
+  end
+
+  def detection
+    defaults = {
+      'batch_size' => 96, 'workers' => 12, 'hours_before_retirement' => 168,
+      'definite_failures' => 168, 'hot_pool_size' => 10, 'hourly_minute' => 57
+    }
+    limits = {
+      'batch_size' => 1..192, 'workers' => 1..24, 'hours_before_retirement' => 168..8760,
+      'definite_failures' => 168..8760, 'hot_pool_size' => 5..30, 'hourly_minute' => 0..59
+    }
+    values = defaults.merge(@config.fetch('detection', {}))
+    unless values.keys.sort == defaults.keys.sort &&
+           values.all? { |key, value| value.is_a?(Integer) && limits.fetch(key).cover?(value) } &&
+           values['workers'] <= values['batch_size']
+      raise 'invalid detection settings'
+    end
+    values
   end
 
   def apply(base)
