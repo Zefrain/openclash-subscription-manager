@@ -12,7 +12,9 @@ Merge Clash YAML directories and URL subscriptions, deduplicate nodes, and gener
 wget -O /tmp/openclash-manager-install.sh https://raw.githubusercontent.com/Zefrain/openclash-subscription-manager/main/openwrt/install.sh && sh /tmp/openclash-manager-install.sh
 ```
 
-命令安装 OpenClash、Mihomo 和运行依赖，使用四个公开订阅生成并应用配置，同时启用订阅监控、小时检测和应急补池。安装完成后，在 LuCI 的 OpenClash 页面查看 `GPT-Merged.yaml`。自动池只接纳通过对应业务检测的节点。等待检测时，可在「节点选择」里手动试用候选节点。
+命令安装 OpenClash、Mihomo 和运行依赖，使用四个公开订阅生成并应用配置，同时启用订阅监控、小时检测和应急补池。安装完成后，在 LuCI 的 OpenClash 页面查看 `GPT-Merged.yaml`。
+
+新装的 GPT 自动池需要节点至少通过两轮小时检测，再通过 GPT 业务复验。等待期间可在 OpenAI 组选择「节点选择」，再从该组手动选用一条候选线路。
 
 自带订阅的部署方式以及已有设备的迁移步骤见 [OpenWrt 管理说明](openwrt/README.md)。
 

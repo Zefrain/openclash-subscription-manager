@@ -30,7 +30,7 @@ mihomo:
 
 groups:
   OpenAI:
-    choices: [GPT-Hot Auto]
+    choices: [GPT-Hot Auto, 🚀 节点选择]
     match:
       - {type: DOMAIN-SUFFIX, value: chatgpt.com}
       - {type: DOMAIN-SUFFIX, value: openai.com}

@@ -14,7 +14,7 @@ wget -O /tmp/openclash-manager-install.sh https://raw.githubusercontent.com/Zefr
 
 有自定义来源时，先将 [配置示例](config.example.yaml) 保存成管理员可读的 `/root/config.yaml`，在同一文件中维护目录、URL、业务分组、规则顺序和检测参数，再执行 `sh /tmp/openclash-manager-install.sh /root/config.yaml`。目录使用绝对路径时，除安装器创建的 `/etc/openclash/inputs` 外，应事先建立。目录下新增标准 Clash YAML 时无需逐个登记。
 
-安装后修改 `/etc/openclash/gpt-pool/profile-builder/config.yaml`，可将其他订阅或业务域名加入监控。三个自动池由各自的检测填充，手动选择组可以访问候选总池。启动验证失败时恢复原配置和任务表，已安装的软件包可供再次尝试。
+安装后修改 `/etc/openclash/gpt-pool/profile-builder/config.yaml`，可将其他订阅或业务域名加入监控。三个自动池由各自的检测填充。全新安装时，GPT 自动池须等节点至少通过两轮小时检测和 GPT 业务复验。等待期间可在 OpenAI 组切到「节点选择」，再手动从候选总池选择线路。启动验证失败时恢复原配置和任务表，已安装的软件包可供再次尝试。
 
 ## 手动暂存和部署
 
