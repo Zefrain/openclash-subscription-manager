@@ -74,9 +74,21 @@ validation:
 
 [OpenWrt 管理模式](openwrt/README.md)包含完整的 [运行程序](openwrt/runtime)、[配置示例](openwrt/config.example.yaml)和[暂存工具](openwrt/stage_managed.py)。已安装 OpenClash 的设备可直接生成待安装目录。已有 `gpt-pool` 的设备可保留原规则、历史检测和当前热备。
 
-部署后使用[定时任务快速命令](openwrt/README.md#定时任务快速命令)安装小时检测、每分钟采样和业务监控服务。
-
 - URL 订阅继续由 OpenClash 下载，项目同时扫描配置指定的本地目录。新节点通过地区与连接参数筛选后进入候选总池。
 - 小时检测记录成功、明确失败和未知。至少七天、至少 168 次明确失败且从未成功，才触发清退。
 - GPT、YouTube 和 Google 各自检测与入池，优先保留健康出口，低水位分级补池。全部失效时，第一条通过业务验证的线路可以率先接管。
 - 发布前校验配置。提供者刷新失败时恢复上一份内容。新装时三个自动组从空池启动，手动组仍可用。
+
+### 定时任务快速命令
+
+部署程序后，在软路由上以 root 执行以下命令，依次预览计划、安装任务并核对实际定时表。
+
+```sh
+python3 -B /etc/openclash/gpt-pool/schedule.py --print
+python3 -B /etc/openclash/gpt-pool/schedule.py
+crontab -l | grep -F /etc/openclash/gpt-pool/
+```
+
+默认在每小时第 57 分钟检测节点，每分钟采样一次。修改管理配置中的 `detection.hourly_minute` 后，重新执行安装命令即可更新计划。重复安装只同步这两条任务。
+
+启动业务监控、检查 cron 状态和手动检测的命令见 [OpenWrt 管理说明](openwrt/README.md#定时任务快速命令)。
