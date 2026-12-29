@@ -4,9 +4,19 @@
 
 Merge Clash YAML directories and URL subscriptions, deduplicate nodes, and generate service-specific routing for OpenClash and Mihomo.
 
+## 每日更新订阅
+
+在 OpenClash 的「配置订阅」或 FlClash 的远程配置中导入以下链接，即可获取本项目的合并配置。
+
+```text
+https://zefrain.github.io/openclash-subscription-manager/clash.yaml
+```
+
+[发布工作流](.github/workflows/publish-subscription.yml)每天北京时间 06:17 触发，也可在 GitHub Actions 手动运行。它用仓库中的 `config.yaml` 生成配置，通过 Mihomo 校验后发布。上游下载或校验失败时，订阅地址继续提供上一份成功发布的配置。导入后可在「节点选择」中选择出口，节点连通性以客户端实测为准。
+
 ## 快速开始
 
-需要 Ruby（带 YAML）、Python 3 和 curl。示例已填入四个公开 GitHub 订阅。第一次可以直接生成，再用 Mihomo 检查。
+需要 Ruby（带 YAML）、Python 3 和 curl。示例已填入九个公开 Clash 订阅。第一次可以直接生成，再用 Mihomo 检查。
 
 ```sh
 ruby build.rb config.yaml
@@ -40,7 +50,23 @@ validation:
   data_directory: /etc/openclash
 ```
 
-配置、订阅地址和生成文件可能包含访问凭据，应置于仅管理员可读的目录。仓库示例使用 [Node-Configs](https://github.com/looomix/Node-Configs)、[proxypool](https://github.com/snakem982/proxypool)、[FreeSubsCheck](https://github.com/kooker/FreeSubsCheck) 和 [v2rayshare_subcription](https://github.com/firefoxmmx2/v2rayshare_subcription) 的公开订阅。公开节点的实时可用性会变化。
+## 当前配置的上游订阅
+
+以下是 `config.yaml` 当前使用的公开来源。各地址也可按需要单独导入客户端。
+
+| 来源 | Clash YAML 地址 |
+| --- | --- |
+| xrayvip | [free.yaml](https://www.xrayvip.com/free.yaml) |
+| Free-VPN-Subscription | [Au1rxx](https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/clash.yaml) |
+| wzmwayne-Proxy-Node | [AIO 全量](https://raw.githubusercontent.com/wzmwayne/proxy-node/main/output/aio-all/clash.yaml) |
+| SnapdragonLee | [SystemProxy](https://raw.githubusercontent.com/SnapdragonLee/SystemProxy/master/dist/clash_config_extra.yaml) |
+| Ermao | [二猫 Clash 订阅](https://www.ermao.net/sub/clash/ermao.net) |
+| GitHub-Looomix-Fast | [Node-Configs Fast](https://raw.githubusercontent.com/looomix/Node-Configs/refs/heads/main/configs/clash/fast.yaml) |
+| GitHub-Snakem | [proxypool](https://raw.githubusercontent.com/snakem982/proxypool/main/source/clash-meta-2.yaml) |
+| GitHub-Kooker | [FreeSubsCheck 标准版](https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/all.yaml) |
+| GitHub-V2rayShare | [V2rayShare 标准版](https://raw.githubusercontent.com/firefoxmmx2/v2rayshare_subcription/main/subscription/clash_sub.yaml) |
+
+个人订阅凭据和私有节点应保存在只允许管理员读取的本地配置中。
 
 ## OpenWrt 现网接入
 

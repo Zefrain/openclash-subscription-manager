@@ -1,6 +1,21 @@
 sources:
   - directory: ./inputs
     pool: default
+  - name: xrayvip
+    url: https://www.xrayvip.com/free.yaml
+    pool: default
+  - name: Free-VPN-Subscription
+    url: https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/clash.yaml
+    pool: default
+  - name: wzmwayne-Proxy-Node
+    url: https://raw.githubusercontent.com/wzmwayne/proxy-node/main/output/aio-all/clash.yaml
+    pool: default
+  - name: SnapdragonLee
+    url: https://raw.githubusercontent.com/SnapdragonLee/SystemProxy/master/dist/clash_config_extra.yaml
+    pool: default
+  - name: Ermao
+    url: https://www.ermao.net/sub/clash/ermao.net
+    pool: default
   - name: GitHub-Looomix-Fast
     url: https://raw.githubusercontent.com/looomix/Node-Configs/refs/heads/main/configs/clash/fast.yaml
     pool: default
