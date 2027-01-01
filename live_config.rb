@@ -36,11 +36,13 @@ class LiveConfig
   def detection
     defaults = {
       'batch_size' => 96, 'workers' => 12, 'hours_before_retirement' => 168,
-      'definite_failures' => 168, 'hot_pool_size' => 10, 'hourly_minute' => 57
+      'definite_failures' => 168, 'hot_pool_size' => 10, 'hourly_minute' => 57,
+      'video_stall_mbps' => 2, 'video_switch_cooldown_seconds' => 300
     }
     limits = {
       'batch_size' => 1..192, 'workers' => 1..24, 'hours_before_retirement' => 168..8760,
-      'definite_failures' => 168..8760, 'hot_pool_size' => 5..30, 'hourly_minute' => 0..59
+      'definite_failures' => 168..8760, 'hot_pool_size' => 5..30, 'hourly_minute' => 0..59,
+      'video_stall_mbps' => 1..35, 'video_switch_cooldown_seconds' => 120..3600
     }
     values = defaults.merge(@config.fetch('detection', {}))
     unless values.keys.sort == defaults.keys.sort &&

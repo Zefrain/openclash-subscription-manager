@@ -27,7 +27,7 @@ mkdir -p /etc/openclash/inputs
 python3 openwrt/stage_managed.py openwrt/config.local.yaml /tmp/openclash-managed
 ```
 
-在软路由运行暂存命令。它读取配置声明的目录和 URL，对节点做地区筛选与去重，生成输入配置、运行配置、三个空热备池和空账本。两份 YAML 都通过当前 Mihomo 内核校验后，才会交付暂存目录。暂存过程不切换 OpenClash。
+在软路由运行暂存命令。它读取配置声明的目录和 URL，对节点做地区筛选与去重，生成输入配置、运行配置、三个空热备池和空账本。合并配置、节点提供者和检测配置会给形似科学计数法的 REALITY 短 ID 加引号，以保留订阅中的原始字符串。两份 YAML 都通过当前 Mihomo 内核校验后，才会交付暂存目录。暂存过程不切换 OpenClash。
 
 | 暂存内容 | 安装位置或用途 |
 | --- | --- |
@@ -75,6 +75,8 @@ crontab -l | grep -F /etc/openclash/gpt-pool/
 ## 检测和状态
 
 `detection` 可配置批量测试大小、并发数、小时任务分钟、清退门槛和目标热备规模。默认每小时第 57 分钟检测，清退至少要求 168 小时、168 次明确失败且从未成功。检测内核启动失败的批次标记为未知，其余批次继续。
+
+Google 和 YouTube 共用 `Video-Hot Auto`。视频备用节点须通过 Google 首页两轮检查和 YouTube 小样本、大样本下载。运行中的自动组连续两次分钟采样都显示活跃的视频下载低于 `detection.video_stall_mbps` 时复测备用。备用实测至少快 25%，且至少快 0.5 Mbps，才提升为首选并重连原线路上的视频连接。默认低速阈值为 2 Mbps，测速换线间隔为 `detection.video_switch_cooldown_seconds`，默认 300 秒。探测依据是路由器看到的下载速度。故障切换沿用 Mihomo 健康检查。
 
 - `status.json` 给出本轮进度。
 - `observations.yaml` 记录成功、失败和未知，用于后续筛选和清退。

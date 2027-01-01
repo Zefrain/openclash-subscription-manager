@@ -16,6 +16,10 @@ HOT={'OpenAI':'GPT-Hot','YouTube':'Video-Hot','Google':'Google-Hot'}
 AUTO_PATH='/proxies/'+urllib.parse.quote('♻️ 自动选择',safe='')
 MAIN_PATH='/proxies/'+urllib.parse.quote('🚀 节点选择',safe='')
 BASE=('Priority','Merged')
+VIDEO_AUTO='Video-Hot Auto'
+VIDEO_STALL_MBPS=2
+VIDEO_SWITCH_COOLDOWN=300
+VIDEO_GOOGLE_MAX_AGE=3600
 os.umask(0o077)
 
 def write(path,data):
@@ -156,6 +160,12 @@ def gpt(port):
     return dict(tls=round(max(landing[1],models[1]),3),first=round(models[2],3),ws=ws,ip=address)
 
 
+def is_video_connection(row):
+    domain=(row.get('metadata',{}).get('host') or '').lower().rstrip('.')
+    chain=row.get('chains') or []
+    return VIDEO_AUTO in chain and 'YouTube' in chain and (domain=='googlevideo.com' or domain.endswith('.googlevideo.com'))
+
+
 def passive(api):
     # Only observe anonymous connection counters. Player buffers and reasons
     # for closed connections are not visible at the gateway.
@@ -166,7 +176,7 @@ def passive(api):
         for row in api('/connections').get('connections') or []:
             domain=(row.get('metadata',{}).get('host') or '').lower()
             chain=row.get('chains') or []
-            if 'YouTube' in chain and (domain=='googlevideo.com' or domain.endswith('.googlevideo.com')):
+            if is_video_connection(row):
                 video[row['id']]=(chain[0],row.get('download',0))
             if 'OpenAI' in chain and domain=='ws.chatgpt.com':ws[row['id']]=row.get('start')
         return video,ws
@@ -335,7 +345,7 @@ def diverse(service,good,current,previous,locations):
     return chosen
 
 
-def commit(api,service,baseline,state,chosen,tmp):
+def commit(api,service,baseline,state,chosen,tmp,video_switch=None):
     # Stage outside the shared lock. Re-read other services' state at publication.
     stage=Path(tempfile.mkdtemp(dir=tmp))
     items=shortfiles(stage,{service:chosen}) if chosen!=baseline else {}
@@ -345,6 +355,11 @@ def commit(api,service,baseline,state,chosen,tmp):
         live,_=health(api,service)
         if live['all']!=baseline or hot[service]['chosen']!=baseline:
             raise RuntimeError(service+' membership changed during check')
+        if video_switch:
+            previous,_=video_switch
+            if (live['now']!=previous['now'] or live.get('fixed')!=previous.get('fixed') or
+                    api('/proxies/YouTube')['now']!=VIDEO_AUTO):
+                raise RuntimeError('YouTube selection changed during the speed check')
         rows=load(HOME/'catalog.json')
         if not set(chosen)<=set(rows):raise RuntimeError('candidate retired during check')
         if items and service=='OpenAI' and not all(eligible(rows[n]) for n in chosen):
@@ -354,6 +369,12 @@ def commit(api,service,baseline,state,chosen,tmp):
         state['chosen']=chosen
         hot[service]=state
         write(HOME/'hot.json',hot)
+        if video_switch:
+            if activate_video_replacement(api,*video_switch):
+                state['last_speed_switch']=int(time.time())
+                write(HOME/'hot.json',hot)
+            else:
+                subprocess.run(['/usr/bin/logger','-t','gpt-routes','YouTube speed switch was not confirmed'])
 
 
 def gpt_quality(row,info,result):
@@ -384,6 +405,48 @@ def video_quality(info):
     return (-info['target_mbps'],-speed,info['ttfb'])
 
 
+def video_observation(previous,rates,now):
+    slow=len(rates)>=3 and min(rates)>0 and max(rates)<VIDEO_STALL_MBPS
+    previous_minute=45<=now-previous.get('at',0)<=90
+    count=min(2,1+(previous.get('slow_windows',0) if previous_minute else 0)) if slow else 0
+    return {'rates':rates,'at':now,'slow_windows':count}
+
+
+def video_stall_rate(state,observation,now):
+    sampled=observation.get('at',0)
+    if (observation.get('slow_windows',0)>=2 and 0<=now-sampled<90 and
+            sampled>state.get('checked',0) and now-state.get('last_speed_switch',0)>=VIDEO_SWITCH_COOLDOWN):
+        return max(observation['rates'])
+    return None
+
+
+def activate_video_replacement(api,previous,replacement):
+    path=pool_path('YouTube')
+    group,alive=health(api,'YouTube')
+    if replacement not in alive:
+        probe_path='/providers/proxies/Video-Hot/'+urllib.parse.quote(replacement,safe='')+'/healthcheck'
+        query=urllib.parse.urlencode({'url':group['testUrl'],'timeout':9000,'expected':'200'})
+        with contextlib.suppress(RuntimeError,OSError):
+            api(probe_path+'?'+query)
+        group,alive=health(api,'YouTube')
+    if (replacement not in alive or group['all'][0]!=replacement or
+            api('/proxies/YouTube')['now']!=VIDEO_AUTO or
+            group.get('fixed') not in (previous.get('fixed'),'',None)):
+        return False
+    if group.get('fixed')==previous['now']:
+        api(path,'DELETE')
+    if api(path)['now']!=replacement:
+        return False
+    closed=0
+    for row in api('/connections').get('connections') or []:
+        if is_video_connection(row) and row['chains'][0]==previous['now']:
+            with contextlib.suppress(RuntimeError,OSError):
+                api('/connections/'+urllib.parse.quote(row['id'],safe=''),'DELETE')
+                closed+=1
+    subprocess.run(['/usr/bin/logger','-t','gpt-routes',f'YouTube switched after sustained low speed; video connections reconnected={closed}'])
+    return True
+
+
 def video_sample_url():
     # Read only the public sample field. The surrounding YAML can contain URL credentials.
     source = HOME / 'profile-builder/config.yaml'
@@ -405,15 +468,17 @@ def video_start(port,bundle):
     return video_sample(port,192*1024,bundle)
 
 
-def video_rotation(active,details,good):
+def video_rotation(active,details,good,rotate=True):
     # Keep previously qualified healthy members while staggering the 1 MiB retests.
-    known=[n for n in active if details.get(n,{}).get('mbps') and not details[n].get('failed')]
+    now=time.time()
+    known=[n for n in active if details.get(n,{}).get('mbps') and not details[n].get('failed')
+           and 0<=now-details[n].get('google_checked',0)<VIDEO_GOOGLE_MAX_AGE]
     oldest=sorted(known,key=lambda n:details[n].get('tested',0))
-    due=oldest[:2] if len(known)>=TARGET else []
+    due=oldest[:2] if rotate and len(known)>=TARGET else []
     for n in known:
         if n not in due:good[n]=video_quality(details[n])
     return due
-def refill(api,service,group,live,tmp,initial=False):
+def refill(api,service,group,live,tmp,initial=False,slow_rate=None):
     rows=load(HOME/'catalog.json')
     hot=load(HOME/'hot.json')
     state=hot.setdefault(service,{'chosen':[]})
@@ -441,6 +506,7 @@ def refill(api,service,group,live,tmp,initial=False):
                 good[n]=gpt_rank(rows[n],m)
         names=[n for n in names if n not in good]
     large=0
+    faster={}
     if service=='YouTube':
         bundle=video_sample_url()
         traffic=load(HOME/'traffic.json').get('video',{})
@@ -448,8 +514,13 @@ def refill(api,service,group,live,tmp,initial=False):
             rates=[r for r in v['rates'] if r>0]
             if time.time()-v['at']<90 and len(rates)>=2:
                 details.setdefault(n,{}).update(cdn_mbps=min(rates),sampled=v['at'])
-        due=video_rotation([n for n in live if n in rows],details,good)
-        names=due+[n for n in names if n not in good and n not in due]
+        due=video_rotation([n for n in live if n in rows],details,good,rotate=slow_rate is None)
+        if slow_rate is None:
+            names=due+[n for n in names if n not in good and n not in due]
+        else:
+            backups=sorted(set(live).intersection(rows)-{current},
+                           key=lambda name:(video_quality(details[name]) if details.get(name,{}).get('mbps') else (0,0,0),name))
+            names=backups+[n for n in names if n!=current and n not in backups]
     if initial and current in rows and (service!='OpenAI' or eligible(rows[current])):
         names=[current]+[n for n in names if n!=current]
     if not names and not good:raise RuntimeError('no eligible candidates for '+service)
@@ -465,7 +536,7 @@ def refill(api,service,group,live,tmp,initial=False):
         if service=='OpenAI':return gpt(port)
         return google_check(port)
     def enough():
-        return len(good)>=goal or large>=3 or time.monotonic()-started>=100
+        return (bool(faster) if slow_rate is not None else len(good)>=goal) or large>=3 or time.monotonic()-started>=100
     for start in range(0,len(names),12):
         if enough():break
         part=names[start:start+12]
@@ -490,12 +561,16 @@ def refill(api,service,group,live,tmp,initial=False):
                         score=gpt_quality(rows[n],item,result)
                     elif service=='YouTube':
                         score=None
+                        good.pop(n,None)
                         if result:
                             large+=1
                             second=video_sample(ports[n],1024*1024,bundle)
-                            if second:
-                                item.update(mbps=min(result[0],second[0]),ttfb=max(result[1],second[1]))
+                            if second and google_check(ports[n]) is not None:
+                                measured=min(result[0],second[0])
+                                item.update(mbps=measured,ttfb=max(result[1],second[1]),google_checked=int(time.time()))
                                 score=video_quality(item)
+                                if slow_rate is not None and measured>=max(slow_rate+0.5,1.25*slow_rate):
+                                    faster[n]=(-measured,item['ttfb'])
                         item['failed']=score is None
                     else:
                         item['seconds']=result
@@ -511,7 +586,13 @@ def refill(api,service,group,live,tmp,initial=False):
                         goal=5
                         subprocess.run(['/usr/bin/logger','-t','gpt-routes',service+' first verified route restored'])
                     if not enough():submit()
-    if service=='YouTube' and current in good:
+    video_switch=None
+    if faster:
+        current=min(faster,key=faster.get)
+        video_switch=(group,current)
+    elif slow_rate is not None:
+        subprocess.run(['/usr/bin/logger','-t','gpt-routes',f'YouTube sustained low speed ({slow_rate:.2f} Mbps); no faster dual-verified route'])
+    elif service=='YouTube' and slow_rate is None and current in good:
         speed=-good[current][1]
         fastest=max(-v[1] for v in good.values())
         busy=time.time()-traffic.get(current,{}).get('at',0)<90 and any(traffic[current]['rates'])
@@ -530,7 +611,7 @@ def refill(api,service,group,live,tmp,initial=False):
         state['chosen']=chosen
         write(HOME/'hot.json',hot)
     else:
-        commit(api,service,baseline,state,chosen or baseline,tmp)
+        commit(api,service,baseline,state,chosen or baseline,tmp,video_switch)
     if not chosen:raise RuntimeError('no passing routes; last provider retained')
     return len(chosen)
 
@@ -565,13 +646,19 @@ def task(service,watch):
                 elapsed=time.time()-state.get('checked',0)
                 urgent=count<=2 and (previous is None or count<previous)
                 delay=pool_delay(count)
+                slow_rate=None
+                if service=='YouTube' and group['now'] in live:
+                    traffic=load(HOME/'traffic.json').get('video',{}).get(group['now'],{})
+                    slow_rate=video_stall_rate(state,traffic,time.time())
+                    if slow_rate is not None and api('/proxies/YouTube')['now']!=VIDEO_AUTO:
+                        slow_rate=None
                 if service=='OpenAI' and count==TARGET:
                     # Stagger the next full check by the age of the oldest member.
                     oldest=min(state['stats'].get(n,{}).get('tested',0) for n in group['all'])
                     delay=max(60,min(delay,oldest+300-state.get('checked',0)))
-                if not watch or urgent or elapsed>=delay or (group['pending'] and elapsed>=90):
+                if not watch or urgent or slow_rate is not None or elapsed>=delay or (group['pending'] and elapsed>=90):
                     with tempfile.TemporaryDirectory(prefix='oc-'+service.lower()+'-') as td:
-                        count=refill(api,service,group,live,Path(td))
+                        count=refill(api,service,group,live,Path(td),slow_rate=slow_rate)
                 previous=count
             except Exception as e:
                 if not watch:raise
@@ -677,8 +764,11 @@ def list_of(path):
     return [base64.b64decode(v).decode() for v in p.stdout.splitlines()]
 
 def run(action):
-    global TARGET
-    TARGET=read_detection()['hot_pool_size']
+    global TARGET,VIDEO_STALL_MBPS,VIDEO_SWITCH_COOLDOWN
+    detection=read_detection()
+    TARGET=detection['hot_pool_size']
+    VIDEO_STALL_MBPS=detection['video_stall_mbps']
+    VIDEO_SWITCH_COOLDOWN=detection['video_switch_cooldown_seconds']
     if action in HOT or action.endswith('-watch'):
         service=action if action in HOT else {'google-watch':'Google','gpt-watch':'OpenAI','video-watch':'YouTube'}[action]
         task(service,action.endswith('-watch'))
@@ -710,7 +800,7 @@ def observe(api):
     now=int(time.time())
     video=data.get('video',{})
     for n,rates in totals.items():
-        if any(rates):video[n]={'rates':rates,'at':now}
+        if any(rates):video[n]=video_observation(video.get(n,{}),rates,now)
     data['video']={n:v for n,v in video.items() if now-v['at']<3600}
     data['ws_ended_in_samples']=data.get('ws_ended_in_samples',0)+ended
     data['recent_ws_end_seconds']=(data.get('recent_ws_end_seconds',[])+durations)[-24:]

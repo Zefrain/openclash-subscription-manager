@@ -34,7 +34,7 @@ config = settings.fetch('mihomo', {}).merge(
   'rules' => ['MATCH,🚀 节点选择']
 )
 update_groups(config)
-atomic(TARGET,YAML.dump(config))
+atomic(TARGET,dump_profile(config))
 atomic(LEDGER,YAML.dump([]))
 runtime = LiveConfig.new(path).apply(render(read_conf(TARGET)))
 atomic(File.join(ROOT,'GPT-Merged.yaml'),YAML.dump(runtime))

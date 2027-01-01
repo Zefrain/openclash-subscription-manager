@@ -4,9 +4,32 @@ def read_conf(f)
   YAML.safe_load(File.read(f), aliases: true)
 end
 
+def dump_profile(config)
+  emitter = Psych::Visitors::YAMLTree.create
+  emitter << config
+  tree = emitter.tree
+  field = lambda do |mapping, name|
+    next unless mapping.is_a?(Psych::Nodes::Mapping)
+    mapping.children.each_slice(2).find { |key, _| key.is_a?(Psych::Nodes::Scalar) && key.value == name }&.last
+  end
+  proxies = field.call(tree.children.first.root, 'proxies')
+  if proxies.is_a?(Psych::Nodes::Sequence)
+    proxies.children.each do |proxy|
+      short_id = field.call(field.call(proxy, 'reality-opts'), 'short-id')
+      # Go YAML reads a plain hex string such as 12e3 as scientific notation.
+      next unless short_id.is_a?(Psych::Nodes::Scalar) && short_id.plain &&
+                  short_id.value.match?(/\A[0-9]+[eE][0-9]+\z/)
+      short_id.style = Psych::Nodes::Scalar::DOUBLE_QUOTED
+      short_id.plain = false
+      short_id.quoted = true
+    end
+  end
+  tree.yaml
+end
+
 def store(f,d)
   File.open(f,File::WRONLY|File::EXCL|File::CREAT,0600){|io|
-    YAML.dump(d,io)
+    io.write(dump_profile(d))
     io.flush
     io.fsync
   }
@@ -272,7 +295,7 @@ def run(mode,arg)
     dest=File.join(HOME,'candidate.yaml')
     changed=old!=all
     if changed
-      atomic(dest,YAML.dump(cfg))
+      atomic(dest,dump_profile(cfg))
       raise 'roundtrip' unless read_conf(dest)==cfg
       ok=system(File.join(ROOT,'clash'),'-t','-d',ROOT,'-f',dest,out:File::NULL,err:File::NULL)
       raise 'Mihomo rejected candidate' unless ok

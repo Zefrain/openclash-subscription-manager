@@ -9,6 +9,7 @@ def read_detection():
     names = (
         "batch_size", "workers", "hours_before_retirement",
         "definite_failures", "hot_pool_size", "hourly_minute",
+        "video_stall_mbps", "video_switch_cooldown_seconds",
     )
     ruby = (
         "require ARGV.shift; "
